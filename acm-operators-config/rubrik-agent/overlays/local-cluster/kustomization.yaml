@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  # Uncomment after sealing the per-cluster secret (see secret.example.yaml):
+  # - rubrik-agent-config.sealedsecret.yaml
+  # - rubrik-pull-secret.sealedsecret.yaml
+
+# Registry path only - the 9.6.2 tag is pinned in base.
+# REPLACE_ME: image path from your RSC-generated manifest (or your mirror registry).
+images:
+  - name: rubrik-k8s-agent
+    newName: REPLACE_ME.registry.example.com/rubrik/k8s-agent
+
+# Per-cluster tweaks, e.g. bigger limits on this cluster:
+# patches:
+#   - target:
+#       kind: Deployment
+#       name: rubrik-agent
+#     patch: |-
+#       - op: replace
+#         path: /spec/template/spec/containers/0/resources/limits/memory
+#         value: 4Gi

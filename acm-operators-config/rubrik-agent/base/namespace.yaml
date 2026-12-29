@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rubrik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    openshift.io/cluster-monitoring: "false"
