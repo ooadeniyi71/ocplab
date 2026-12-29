@@ -1,0 +1,49 @@
+name: rubrik-agent verify
+
+on:
+  pull_request:
+    paths:
+      - "acm-operators-config/rubrik-agent/**"
+      - "gitops/acm/rubrik-agent/**"
+      - ".github/workflows/rubrik-agent-verify.yaml"
+  push:
+    branches: [main]
+    paths:
+      - "acm-operators-config/rubrik-agent/**"
+      - "gitops/acm/rubrik-agent/**"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # kubectl, jq and yq (v4) are preinstalled on ubuntu-latest runners
+      - name: Test overlay matches sample RSC manifest
+        run: acm-operators-config/rubrik-agent/test/verify.sh overlays/test test/sample-rsc-manifest.yaml
+
+      - name: Every overlay builds
+        run: |
+          set -e
+          for o in acm-operators-config/rubrik-agent/overlays/*/; do
+            echo "::group::kustomize build $o"
+            kubectl kustomize "$o" > /dev/null
+            echo "ok"
+            echo "::endgroup::"
+          done
+
+      - name: ACM rollout manifests build
+        run: kubectl kustomize gitops/acm/rubrik-agent > /dev/null
+
+      - name: No plaintext Secrets outside the test overlay
+        run: |
+          bad=$(grep -rlE '^kind:\s*Secret' acm-operators-config/rubrik-agent \
+                  --include='*.yaml' \
+                | grep -vE '/overlays/test/|/test/|secret\.example\.yaml$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Plain Secret manifests found (seal them instead):"; echo "$bad"; exit 1
+          fi
+          echo "ok"

@@ -1,0 +1,8 @@
+# Makes the `default` ManagedClusterSet usable by Placements in openshift-gitops.
+# Change to your cluster set if your managed clusters live in a different one.
+apiVersion: cluster.open-cluster-management.io/v1beta2
+kind: ManagedClusterSetBinding
+metadata:
+  name: default
+spec:
+  clusterSet: default
