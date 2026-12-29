@@ -1,20 +1,21 @@
 # =============================================================================
 #  SYNTHETIC TEST FIXTURE - NOT A REAL RUBRIK MANIFEST
 #  Hand-written to mimic the shape of an RSC "Add Kubernetes cluster" download
-#  so the kustomize layout can be exercised end to end. Image path, args, key
-#  names and token are invented (example.invalid never resolves).
-#  Replace with the real manifest from RSC before production use.
+#  so the kustomize layout can be exercised end to end. Object names follow the
+#  install notes (rubrik-kupr / rubrik-backup-agent / rubrik-regcred); image
+#  path, args, secret key names and token are invented (example.invalid never
+#  resolves). Replace with the real manifest from RSC before production use.
 # =============================================================================
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: rubrik
+  name: rubrik-kupr
 ---
 apiVersion: v1
 kind: Secret
 metadata:
   name: rubrik-agent-config
-  namespace: rubrik
+  namespace: rubrik-kupr
 type: Opaque
 stringData:
   RSC_URL: "https://sample-tenant.my.rubrik.example.invalid"
@@ -24,15 +25,15 @@ stringData:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: rubrik-agent
-  namespace: rubrik
+  name: rubrik-backup-agent
+  namespace: rubrik-kupr
 imagePullSecrets:
-  - name: rubrik-pull-secret
+  - name: rubrik-regcred
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: rubrik-agent
+  name: rubrik-backup-role
 rules:
   - apiGroups: ["*"]
     resources: ["*"]
@@ -49,6 +50,9 @@ rules:
   - apiGroups: [""]
     resources: ["namespaces"]
     verbs: ["get", "list", "watch", "create"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses", "csidrivers"]
+    verbs: ["get", "list", "watch"]
   - apiGroups: ["security.openshift.io"]
     resources: ["securitycontextconstraints"]
     verbs: ["use"]
@@ -57,34 +61,34 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: rubrik-agent
+  name: rubrik-backup-agent-binding
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: rubrik-agent
+  name: rubrik-backup-role
 subjects:
   - kind: ServiceAccount
-    name: rubrik-agent
-    namespace: rubrik
+    name: rubrik-backup-agent
+    namespace: rubrik-kupr
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: rubrik-agent
-  namespace: rubrik
+  name: rubrik-backup-agent
+  namespace: rubrik-kupr
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: rubrik-agent
+      app.kubernetes.io/name: rubrik-backup-agent
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: rubrik-agent
+        app.kubernetes.io/name: rubrik-backup-agent
     spec:
-      serviceAccountName: rubrik-agent
+      serviceAccountName: rubrik-backup-agent
       containers:
-        - name: agent
+        - name: backup-agent
           image: registry.rubrik.example.invalid/rsc/k8s-agent:9.6.2
           args:
             - --rsc-url=$(RSC_URL)

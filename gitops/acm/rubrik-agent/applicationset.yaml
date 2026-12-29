@@ -28,7 +28,7 @@ spec:
         path: 'acm-operators-config/rubrik-agent/overlays/{{.name}}'
       destination:
         server: '{{.server}}'
-        namespace: rubrik
+        namespace: rubrik-kupr
       syncPolicy:
         automated:
           prune: true
@@ -46,7 +46,7 @@ spec:
       ignoreDifferences:
         - kind: Secret
           name: rubrik-agent-config
-          namespace: rubrik
+          namespace: rubrik-kupr
           jsonPointers:
             - /data
       revisionHistoryLimit: 10
