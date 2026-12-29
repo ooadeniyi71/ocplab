@@ -17,7 +17,7 @@ patches:
   # args copied from the sample manifest
   - target:
       kind: Deployment
-      name: rubrik-agent
+      name: rubrik-backup-agent
     patch: |-
       - op: add
         path: /spec/template/spec/containers/0/args

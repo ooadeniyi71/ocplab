@@ -10,6 +10,10 @@ cd "$(dirname "$0")/.."
 OVERLAY=${1:-overlays/test}
 MANIFEST=${2:-test/sample-rsc-manifest.yaml}
 EXPECTED_TAG=9.6.2
+NS=rubrik-kupr
+DEPLOY=rubrik-backup-agent
+CLUSTERROLE=rubrik-backup-role
+SECRET=rubrik-agent-config
 KUBECTL=$(command -v oc || command -v kubectl)
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail=0
@@ -35,9 +39,9 @@ pass "kustomize build ($(jq length "$TMP/r.json") objects)"
 # -S: sort object keys so field order (kustomize reorders) never causes a diff
 R() { jq -cS "$1" "$TMP/r.json"; }
 M() { jq -cS "$1" "$TMP/m.json"; }
-DEP='.[] | select(.kind=="Deployment" and .metadata.name=="rubrik-agent")'
-SEC='.[] | select(.kind=="Secret" and .metadata.name=="rubrik-agent-config")'
-CR='.[]  | select(.kind=="ClusterRole" and .metadata.name=="rubrik-agent")'
+DEP=".[] | select(.kind==\"Deployment\" and .metadata.name==\"$DEPLOY\")"
+SEC=".[] | select(.kind==\"Secret\" and .metadata.name==\"$SECRET\")"
+CR=".[]  | select(.kind==\"ClusterRole\" and .metadata.name==\"$CLUSTERROLE\")"
 C0="$DEP | .spec.template.spec.containers[0]"
 
 echo "== Placeholders / version"
@@ -68,11 +72,11 @@ scc=$(jq -r '.[] | select(.kind=="RoleBinding") | .roleRef.name' "$TMP/r.json")
 if [ -n "$uid" ] && [[ "$scc" != *nonroot* && "$scc" != *anyuid* && "$scc" != *privileged* ]]; then
   bad "manifest pins runAsUser=$uid but SCC '$scc' assigns a random UID"
 else pass "SCC binding ($scc) allows manifest securityContext"; fi
-wrong=$(R '[.[] | select(.metadata.namespace != null and .metadata.namespace != "rubrik") | .kind+"/"+.metadata.name] | join(", ")')
-[ "$wrong" = '""' ] && pass "all namespaced objects in rubrik" || bad "outside rubrik ns: $wrong"
+wrong=$(R "[.[] | select(.metadata.namespace != null and .metadata.namespace != \"$NS\") | .kind+\"/\"+.metadata.name] | join(\", \")")
+[ "$wrong" = '""' ] && pass "all namespaced objects in $NS" || bad "outside $NS ns: $wrong"
 
 echo "== Server-side dry-run"
-if $KUBECTL auth can-i create deployments -n rubrik --request-timeout=5s >/dev/null 2>&1; then
+if $KUBECTL auth can-i create deployments -n "$NS" --request-timeout=5s >/dev/null 2>&1; then
   $KUBECTL apply --dry-run=server -f "$TMP/out.yaml" > "$TMP/dry" 2>&1 && pass "server dry-run" || { cat "$TMP/dry"; bad "server dry-run"; }
 else echo "  SKIP cluster not reachable / not logged in"; fi
 

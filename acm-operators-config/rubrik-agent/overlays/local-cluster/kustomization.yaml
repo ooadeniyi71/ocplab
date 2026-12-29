@@ -5,19 +5,19 @@ resources:
   - ../../base
   # Uncomment after sealing the per-cluster secret (see secret.example.yaml):
   # - rubrik-agent-config.sealedsecret.yaml
-  # - rubrik-pull-secret.sealedsecret.yaml
+  # - rubrik-regcred.sealedsecret.yaml
 
 # Registry path only - the 9.6.2 tag is pinned in base.
-# REPLACE_ME: image path from your RSC-generated manifest (or your mirror registry).
+# From the install notes; point at your mirror registry if disconnected.
 images:
   - name: rubrik-k8s-agent
-    newName: REPLACE_ME.registry.example.com/rubrik/k8s-agent
+    newName: registry.rubrik.com/kupr/backup-agent
 
 # Per-cluster tweaks, e.g. bigger limits on this cluster:
 # patches:
 #   - target:
 #       kind: Deployment
-#       name: rubrik-agent
+#       name: rubrik-backup-agent
 #     patch: |-
 #       - op: replace
 #         path: /spec/template/spec/containers/0/resources/limits/memory

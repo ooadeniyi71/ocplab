@@ -1,9 +1,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: rubrik-agent
+  name: rubrik-backup-agent
   labels:
-    app.kubernetes.io/name: rubrik-agent
+    app.kubernetes.io/name: rubrik-backup-agent
     app.kubernetes.io/version: "9.6.2"
 spec:
   replicas: 1
@@ -11,20 +11,20 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: rubrik-agent
+      app.kubernetes.io/name: rubrik-backup-agent
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: rubrik-agent
+        app.kubernetes.io/name: rubrik-backup-agent
         app.kubernetes.io/version: "9.6.2"
     spec:
-      serviceAccountName: rubrik-agent
+      serviceAccountName: rubrik-backup-agent
       securityContext:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: agent
+        - name: backup-agent
           # Resolved by the `images:` block in kustomization.yaml (tag 9.6.2)
           image: rubrik-k8s-agent
           imagePullPolicy: IfNotPresent
