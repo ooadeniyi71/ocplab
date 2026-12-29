@@ -1,0 +1,12 @@
+# Hub-side resources that roll the Rubrik agent out to ACM managed clusters.
+# Onboard a cluster:  oc label managedcluster <name> backup=rubrik
+#   ...and create acm-operators-config/rubrik-agent/overlays/<name>/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: openshift-gitops
+resources:
+  - managedclustersetbinding.yaml
+  - placement.yaml
+  - gitopscluster.yaml
+  - acm-placement-configmap.yaml
+  - applicationset.yaml

@@ -1,0 +1,14 @@
+# Registers every cluster selected by the Placement as an ArgoCD cluster
+# (creates the cluster secrets in openshift-gitops).
+apiVersion: apps.open-cluster-management.io/v1beta1
+kind: GitOpsCluster
+metadata:
+  name: rubrik-gitops-clusters
+spec:
+  argoServer:
+    cluster: local-cluster
+    argoNamespace: openshift-gitops
+  placementRef:
+    apiVersion: cluster.open-cluster-management.io/v1beta1
+    kind: Placement
+    name: rubrik-clusters

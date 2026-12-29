@@ -1,0 +1,17 @@
+# Lets the agent pod run as a fixed non-root UID.
+# If Rubrik's 9.6.2 manifest requires a privileged/anyuid SCC, change the
+# ClusterRole name to system:openshift:scc:<that-scc>.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rubrik-agent-scc-nonroot-v2
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:openshift:scc:nonroot-v2
+subjects:
+  - kind: ServiceAccount
+    name: rubrik-agent
+    namespace: rubrik

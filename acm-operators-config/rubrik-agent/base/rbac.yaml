@@ -1,0 +1,49 @@
+# Cluster-wide permissions for the Rubrik agent.
+# REPLACE_ME: compare against the ClusterRole in your RSC-generated 9.6.2 manifest
+# and use Rubrik's rules if they differ.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: rubrik-agent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+rules:
+  # Discover and back up every resource in protected namespaces
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+  # Restore resources into target namespaces
+  - apiGroups: ["", "apps", "batch", "networking.k8s.io", "route.openshift.io", "rbac.authorization.k8s.io"]
+    resources: ["*"]
+    verbs: ["create", "update", "patch", "delete"]
+  # CSI snapshots (LVMS thin pool provides the lvms-vg1 VolumeSnapshotClass)
+  - apiGroups: ["snapshot.storage.k8s.io"]
+    resources: ["volumesnapshots", "volumesnapshotcontents", "volumesnapshotclasses"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Data-mover pods / PVCs created from snapshots
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims", "persistentvolumes", "pods", "pods/exec", "pods/log"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "watch", "create"]
+  # Data-mover pods may need to run under a specific SCC
+  - apiGroups: ["security.openshift.io"]
+    resources: ["securitycontextconstraints"]
+    verbs: ["use"]
+    resourceNames: ["nonroot-v2"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: rubrik-agent
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: rubrik-agent
+subjects:
+  - kind: ServiceAccount
+    name: rubrik-agent
+    namespace: rubrik

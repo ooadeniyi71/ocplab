@@ -1,0 +1,52 @@
+# One Application per cluster chosen by Placement `rubrik-clusters`.
+# Each cluster uses overlays/<cluster-name> (registry path + its own sealed
+# RSC registration secret). The hub is `local-cluster`.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: rubrik-agent
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - clusterDecisionResource:
+        configMapRef: acm-placement
+        labelSelector:
+          matchLabels:
+            cluster.open-cluster-management.io/placement: rubrik-clusters
+        requeueAfterSeconds: 180
+  template:
+    metadata:
+      name: 'rubrik-agent-{{.name}}'
+      labels:
+        app.kubernetes.io/part-of: rubrik-backup
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/ooadeniyi71/ocplab.git
+        targetRevision: main
+        path: 'acm-operators-config/rubrik-agent/overlays/{{.name}}'
+      destination:
+        server: '{{.server}}'
+        namespace: rubrik
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
+      # The agent may write state back into its config secret after registering.
+      ignoreDifferences:
+        - kind: Secret
+          name: rubrik-agent-config
+          namespace: rubrik
+          jsonPointers:
+            - /data
+      revisionHistoryLimit: 10
